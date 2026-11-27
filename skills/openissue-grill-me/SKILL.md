@@ -6,7 +6,7 @@ license: MIT
 compatibility: Requires openissue CLI, OpenSpec CLI, and an Agent conversation.
 metadata:
   author: openissue
-  version: "1.3"
+  version: "1.4"
 ---
 
 # OpenIssue Grill-Me: User-Centered Product Decision Interview
@@ -139,7 +139,7 @@ The requirement must remain open, show the linked proposal, and carry the incomp
   Never leave a finished interview marked `incomplete`. Chat agreement, a decision summary, or generated tasks alone do not update the OpenIssue interview status.
 
 - Use `openissue-handoff` only for relinking an existing proposal or confirming completion after all linked proposals are archived (`openissue confirm <id>`). Never use it to create a replacement proposal.
-- Never auto-close a requirement. After tasks are generated and the user later requests implementation via `openissue-apply` and archival (`openspec archive`), show the pending-completion state and complete closure through `openissue-handoff` (`openissue confirm <id>`) only after the user explicitly confirms.
+- Never auto-close a requirement. After tasks are generated and the user later requests implementation via `openissue-apply` and archival via `openissue-achieve`, show the pending-completion state and complete closure through `openissue-handoff` (`openissue confirm <id>`) only after the user explicitly confirms.
 
 ## 1. Core Principles
 
@@ -444,7 +444,7 @@ Before considering the decision record complete:
 
 Do not set `skip_specs: true` to bypass required behavior documentation. Use it only when the change genuinely has no spec-level behavior change, such as a pure refactor, tooling-only change, or documentation-only change. Never invent a requirement solely to satisfy validation.
 
-Do not archive a change unless the user explicitly requests that step or the active workflow clearly authorizes it. When implementation and `openspec archive` are later requested and completed, transition to `openissue-handoff` to verify archival across all linked proposals and run `openissue confirm <id>` only upon explicit user confirmation.
+Do not archive a change unless the user explicitly requests that step or the active workflow clearly authorizes it. When implementation is complete and `openissue-achieve` is later requested, transition to `openissue-handoff` to verify archival across all linked proposals and run `openissue confirm <id>` only upon explicit user confirmation.
 
 ## 5. Quality Rules and Guardrails
 
@@ -517,4 +517,4 @@ For an OpenIssue session, also report:
 
 - the requirement id and draft id;
 - whether tasks were generated (and if generated, confirm no code was modified and `openissue` remains `open`);
-- the next action the user must explicitly request (continue interview, generate tasks, run `openissue-apply` / `openspec archive`, or confirm completion via `openissue-handoff` after archival).
+- the next action the user must explicitly request (continue interview, generate tasks, run `openissue-apply` / `openissue-achieve`, or confirm completion via `openissue-handoff` after archival).

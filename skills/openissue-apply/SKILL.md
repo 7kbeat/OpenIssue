@@ -6,7 +6,7 @@ license: MIT
 compatibility: Requires openissue CLI, OpenSpec CLI 1.10+, and an OpenIssue requirement with a completed interview and generated tasks.
 metadata:
   author: openissue
-  version: "1.0"
+  version: "1.1"
 ---
 
 # OpenIssue Apply: Implement an Issue Through Its OpenSpec Change
@@ -15,15 +15,15 @@ metadata:
 
 Use this skill when an OpenIssue requirement has a linked active OpenSpec change with generated tasks, and the user explicitly asks to implement it. This skill replaces the generic `openspec-apply-change` workflow for OpenIssue-sourced work: it adds the issue, dependency, handoff, and interview gates that the generic apply skill does not know about.
 
-This skill does not plan. `openissue-grill-me` owns the product decision interview, proposal/specs/design, tasks, and the explicit interview-completed transition. This skill does not archive or close. `openissue-handoff` owns re-linking and completion confirmation after archival.
+This skill does not plan. `openissue-grill-me` owns the product decision interview, proposal/specs/design, tasks, and the explicit interview-completed transition. This skill does not archive or close. `openissue-achieve` owns archive after implementation; `openissue-handoff` owns re-linking and completion confirmation after archival.
 
 ## 0. Scope and Source Routing
 
 - **OpenIssue-sourced implementation:** use this skill. The work must resolve to an issue id and a linked active OpenSpec change.
 - **Direct OpenSpec request with no OpenIssue source:** use the standard `openspec-apply-change` workflow. Do not create an OpenIssue issue merely to use this skill.
 - **Planning, task generation, or decision changes:** use `openissue-grill-me`. Do not write proposal, specs, design, or tasks from this skill except for checking task boxes after verified completion.
-- **Re-linking or archive completion:** use `openissue-handoff`. Do not run `openissue confirm` here.
-- **Archive:** not part of this skill. Only archive when the user separately and explicitly asks after implementation is complete.
+- **Re-linking or completion confirmation:** use `openissue-handoff`. Do not run `openissue confirm` here.
+- **Archive:** use `openissue-achieve` only when the user separately and explicitly requests it after implementation is complete.
 
 These boundaries keep planning, implementation, and completion as separate decisions.
 
@@ -112,7 +112,7 @@ Read every file listed under `contextFiles` before implementing. Also read the p
 Handle the CLI state explicitly:
 
 - **`blocked`:** planning artifacts are missing. Report the missing artifacts and the CLI's recovery instruction. Stop before editing code; route planning work to `openissue-grill-me`.
-- **`all_done`:** every tracked task is complete. Do not make code changes just to produce activity. Report the completed state and the archive/handoff options.
+- **`all_done`:** every tracked task is complete. Do not make code changes just to produce activity. Report the completed state, the `openissue-achieve` archive option, and the `openissue-handoff` confirmation option.
 - **Executable state:** proceed only with pending, unblocked tasks in the order the CLI and dependencies define.
 
 `context` is a required project-context input. `operationGuidance` is optional advice. Neither is evidence that a task is complete, and neither may override the CLI state, an explicit user decision, or the planning artifacts. If they conflict with a controlling input, report the conflict instead of silently choosing one.
@@ -246,7 +246,7 @@ When every tracked task is complete and verified:
 
 Then stop. Report that the issue remains `open` and that no archive, issue closure, or completion confirmation was performed. If the user wants to continue:
 
-- archive requires a separate explicit request and the OpenSpec archive command;
+- archive requires a separate explicit request via `openissue-achieve`;
 - completion confirmation requires `openissue-handoff` after every linked proposal is archived;
 - further behavior changes require `openissue-grill-me` to update the planning artifacts and regenerate affected tasks.
 

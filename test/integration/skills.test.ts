@@ -12,6 +12,7 @@ import {
 
 const cleanup: TempDir[] = [];
 const skillNames = [
+  'openissue-achieve',
   'openissue-apply',
   'openissue-capture',
   'openissue-grill-me',
@@ -94,7 +95,15 @@ describe('bundled skills', () => {
     expect(apply).toContain('REFACTOR');
     expect(apply).toContain('INTEGRATE');
     expect(apply).toContain('Do not archive');
+    expect(apply).toContain('openissue-achieve');
     expect(apply).not.toContain('test-case-authoring');
+    const achieve = await readFile(path.resolve('skills', 'openissue-achieve', 'SKILL.md'), 'utf8');
+    expect(achieve).toContain('OpenIssue Achieve: Archive');
+    expect(achieve).toContain('openissue show <id> --json');
+    expect(achieve).toContain('openspec validate "<change-id>" --strict');
+    expect(achieve).toContain('openspec archive "<change-id>" --yes --json');
+    expect(achieve).toContain('Do not run `openissue confirm`');
+    expect(achieve).not.toContain('test-case-authoring');
     const handoff = await readFile(path.resolve('skills', 'openissue-handoff', 'SKILL.md'), 'utf8');
     expect(handoff).toContain('Stage 4 of 4');
     expect(handoff).toContain('openissue handoff');
