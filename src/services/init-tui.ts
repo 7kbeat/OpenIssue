@@ -174,11 +174,30 @@ export function renderReview(plan: InitPlan): string {
 
 export function readTuiKey(input: NodeJS.ReadStream): Promise<TuiKey> {
   const { promise, resolve } = Promise.withResolvers<TuiKey>();
-  const onKey = (_value: string, key: TuiKey): void => {
+  if (input.readableEnded || input.destroyed) {
+    resolve({ name: 'q' });
+    return promise;
+  }
+
+  function finish(key: TuiKey): void {
     input.off('keypress', onKey);
+    input.off('end', onEnd);
+    input.off('close', onEnd);
     resolve(key);
-  };
+  }
+
+  function onKey(_value: string, key: TuiKey): void {
+    finish(key);
+  }
+
+  function onEnd(): void {
+    finish({ name: 'q' });
+  }
+
   input.on('keypress', onKey);
+  input.once('end', onEnd);
+  input.once('close', onEnd);
+  input.resume();
   return promise;
 }
 
@@ -444,6 +463,7 @@ export async function runInitTui(
   } finally {
     if (hasTty) {
       rawInput.setRawMode?.(false);
+      input.pause();
       output.write('\x1b[?25h\x1b[?1049l');
     }
   }

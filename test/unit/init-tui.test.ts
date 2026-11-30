@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveSkillTools } from '../../src/skills/catalog.js';
 import {
   moveIndex,
+  readTuiKey,
   renderChoices,
   runChoice,
   runInitTui,
@@ -125,6 +126,12 @@ describe('init TUI primitives', () => {
     expect(io.text()).toContain('beta');
   });
 
+  it('cancels a key wait when input has already ended', async () => {
+    const io = streams();
+    io.input.end();
+    await expect(readTuiKey(io.input)).resolves.toEqual({ name: 'q' });
+  });
+
   it('toggles a multi-select choice with space', async () => {
     const io = streams();
     const promise = runMultiChoice({
@@ -208,6 +215,41 @@ describe('init TUI primitives', () => {
   });
 
   it(
+    'cancels instead of hanging when interactive input is closed',
+    { timeout: 5000 },
+    async () => {
+      const workspace = await createTempDir('openissue-tui-eof-');
+      const home = await createTempDir('openissue-tui-home-');
+      cleanup.push(workspace, home);
+      process.env.OPENISSUE_HOME = home.root;
+      await mkdir(path.join(workspace.root, 'spec'), { recursive: true });
+      await createOpenspecSkeleton(path.join(workspace.root, 'spec'));
+
+      const io = streams();
+      const options: InitOptions = {
+        cwd: workspace.root,
+        id: undefined,
+        name: undefined,
+        anchorPath: undefined,
+        skills: [],
+        newProject: undefined,
+        yes: undefined,
+        memberPaths: [],
+        skipMembers: true,
+        openspec: false,
+        rescan: undefined,
+        force: undefined,
+        language: 'en',
+        languageSource: 'flag',
+        interactive: true,
+      };
+      io.input.end();
+      const result = await runInitTui(options, io);
+      expect(result.kind).toBe('cancelled');
+    },
+  );
+
+  it(
     'continues past the environment step after selecting one of multiple anchors',
     { timeout: 5000 },
     async () => {
@@ -275,6 +317,7 @@ describe('init TUI primitives', () => {
     };
     const output = io.output as NodeJS.WriteStream & { isTTY: boolean };
     const setRawMode = vi.fn();
+    const pause = vi.spyOn(input, 'pause');
     input.isTTY = true;
     input.setRawMode = setRawMode;
     output.isTTY = true;
@@ -307,6 +350,7 @@ describe('init TUI primitives', () => {
     await promise;
     expect(setRawMode).toHaveBeenCalledWith(true);
     expect(setRawMode).toHaveBeenCalledWith(false);
+    expect(pause).toHaveBeenCalled();
     expect(io.text()).toContain('\x1b[?1049h');
     expect(io.text()).toContain('\x1b[?1049l');
   });
