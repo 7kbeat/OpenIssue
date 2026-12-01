@@ -752,7 +752,7 @@ export const IssueInspectorDrawer: React.FC<IssueInspectorDrawerProps> = ({
                     <div className="rounded border border-slate-200 bg-white px-2.5 py-2">
                       <div className="text-slate-500">建议变更标识</div>
                       <div className="mt-0.5 font-mono text-slate-900">
-                        {startContext.suggested_change_id}
+                        {startContext.suggested_change_id ?? '待根据需求语义生成'}
                       </div>
                     </div>
                     <div className="rounded border border-slate-200 bg-white px-2.5 py-2">

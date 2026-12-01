@@ -5,7 +5,7 @@ import YAML from 'yaml';
 import { OpenIssueError } from '../core/errors.js';
 import { contentHash } from '../core/hash.js';
 import { isRecord } from '../core/guards.js';
-import { isValidChangeId, suggestChangeId } from '../core/id.js';
+import { isSemanticChangeId, isValidChangeId, suggestChangeId } from '../core/id.js';
 import type { Issue, ProposalLink } from '../core/types.js';
 import { writeTextAtomic } from '../storage/atomic.js';
 import { mutateIssue, publicIssue } from '../storage/issue.js';
@@ -57,7 +57,7 @@ export interface StartProposal {
 export interface StartContext {
   issue: Record<string, unknown>;
   focus: string;
-  suggested_change_id: string;
+  suggested_change_id: string | null;
   active_proposals: StartProposal[];
   archived_proposals: StartProposal[];
   missing_proposals: StartProposal[];
@@ -95,10 +95,11 @@ export function emptyHandoffState(): HandoffState {
 
 export function buildStartContext(input: BuildStartContextInput): StartContext {
   const handoff = input.handoff ?? emptyHandoffState();
-  const suggested = input.changeId?.trim() || suggestChangeId(input.issue.title, input.issue.id);
-  if (!isValidChangeId(suggested)) {
+  const explicit = input.changeId?.trim();
+  const suggested = explicit || suggestChangeId(input.issue.title);
+  if (suggested !== null && !isSemanticChangeId(suggested)) {
     throw new OpenIssueError(
-      '变更标识只能包含小写字母、数字与连字符，且不能以连字符开头',
+      '变更标识必须是以小写字母开头的语义化英文短语（小写字母、数字与连字符），不能使用需求编号、日期或序号',
       'INVALID_CHANGE_ID',
     );
   }
@@ -158,7 +159,7 @@ export function buildStartContext(input: BuildStartContextInput): StartContext {
 function buildStartInstruction(input: {
   issue: Issue;
   focus: string;
-  suggested: string;
+  suggested: string | null;
   active: StartProposal[];
   archived: StartProposal[];
   missing: StartProposal[];
@@ -196,9 +197,17 @@ function buildStartInstruction(input: {
   } else if (input.archived.length > 0) {
     const ids = input.archived.map((proposal) => proposal.id).join('、');
     lines.push(`已有归档提案：${ids}。归档提案不能被接管；由用户决定重新关联或新建。`);
-  } else {
+  } else if (input.suggested) {
     lines.push(
       `创建草稿 ${input.suggested}：运行 openspec new change ${input.suggested} --description "<需求上下文>" --json，然后运行 openissue handoff ${input.issue.id} --link ${input.suggested} --from-interview。`,
+    );
+    lines.push(
+      '变更标识必须描述变更内容并以小写字母开头；不要改用需求编号、日期、纯数字或数字前缀。',
+    );
+  } else {
+    lines.push(
+      '需求标题无法直接生成英文变更标识。请根据需求语义确定一个简洁的英文短语（小写 kebab-case，例如 add-billing-login），不要使用需求编号、日期、纯数字或数字前缀。',
+      `确定后运行 openissue start ${input.issue.id} --change <change-id> --json 锁定标识，再按返回的指令创建草稿。`,
     );
   }
   if (input.missing.length > 0) {
@@ -218,6 +227,12 @@ export async function linkProposal(input: LinkProposalInput): Promise<Issue> {
   if (!isValidChangeId(changeId)) {
     throw new OpenIssueError(
       '变更标识只能包含小写字母、数字与连字符，且不能以连字符开头',
+      'INVALID_CHANGE_ID',
+    );
+  }
+  if (fromInterview && !isSemanticChangeId(changeId)) {
+    throw new OpenIssueError(
+      '访谈草稿必须使用以字母开头的语义化英文标识，不能使用需求编号、日期或序号；请重命名草稿后重新关联',
       'INVALID_CHANGE_ID',
     );
   }

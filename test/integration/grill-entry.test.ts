@@ -147,7 +147,7 @@ describe('OpenIssue start entry', () => {
     const output = JSON.parse(result.stdout) as {
       issue: { id: string; title: string; status: string };
       focus: string;
-      suggested_change_id: string;
+      suggested_change_id: string | null;
       active_proposals: unknown[];
       instruction: string;
       interview: { status: string };
@@ -183,6 +183,49 @@ describe('OpenIssue start entry', () => {
     expect(human.stdout).toContain('Billing integration');
     expect(human.stdout).toContain('billing-integration');
     expect(human.stdout).toContain('openissue-grill-me');
+  });
+
+  it('never suggests issue ids, dates, or sequence numbers as change ids', async () => {
+    const anchor = await createAnchor({ id: 'demo', openspec: true });
+    cleanup.push(anchor);
+    await installSkills(anchor);
+    await seed(anchor, 'OI-20260101-ZZZZ', { title: '登录与账单' });
+
+    const withoutSlug = runCli(['start', 'OI-20260101-ZZZZ', '--json'], {
+      cwd: anchor.root,
+      env: env(anchor),
+    });
+    expect(withoutSlug.status, withoutSlug.stderr).toBe(0);
+    const context = JSON.parse(withoutSlug.stdout) as {
+      suggested_change_id: string | null;
+      instruction: string;
+    };
+    expect(context.suggested_change_id).toBeNull();
+    expect(context.instruction).toContain('不要使用需求编号、日期、纯数字或数字前缀');
+    expect(context.instruction).toContain(
+      'openissue start OI-20260101-ZZZZ --change <change-id> --json',
+    );
+
+    const semantic = runCli(
+      ['start', 'OI-20260101-ZZZZ', '--change', 'add-billing-login', '--json'],
+      { cwd: anchor.root, env: env(anchor) },
+    );
+    expect(semantic.status, semantic.stderr).toBe(0);
+    const semanticContext = JSON.parse(semantic.stdout) as {
+      suggested_change_id: string | null;
+      instruction: string;
+    };
+    expect(semanticContext.suggested_change_id).toBe('add-billing-login');
+    expect(semanticContext.instruction).toContain('openspec new change add-billing-login');
+
+    for (const invalid of ['OI-20261120-ABCD', '1', '01-add-billing-login', 'issue-42']) {
+      const rejected = runCli(
+        ['start', 'OI-20260101-ZZZZ', '--change', invalid, '--json'],
+        { cwd: anchor.root, env: env(anchor) },
+      );
+      expect(rejected.status, `${invalid}: ${rejected.stdout}`).not.toBe(0);
+      expect(rejected.stderr).toContain('变更标识');
+    }
   });
 
   it('accepts an explicit change id and rejects an invalid one before writing', async () => {
@@ -308,6 +351,24 @@ describe('handoff boundary', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('变更标识');
     expect((await readIssue(anchor, 'OI-20260101-FFFF')).proposals).toEqual([]);
+  });
+
+  it('rejects interview drafts named after issue ids or sequence numbers', async () => {
+    const anchor = await createAnchor({ id: 'demo', openspec: true });
+    cleanup.push(anchor);
+    await seed(anchor, 'OI-20260101-FFFF');
+    await createActiveChange(anchor, '1');
+    await createActiveChange(anchor, 'oi-20260101-ffff');
+
+    for (const changeId of ['1', 'oi-20260101-ffff']) {
+      const result = runCli(
+        ['handoff', 'OI-20260101-FFFF', '--link', changeId, '--from-interview', '--json'],
+        { cwd: anchor.root, env: env(anchor) },
+      );
+      expect(result.status, changeId).not.toBe(0);
+      expect(result.stderr).toContain('语义化英文标识');
+      expect((await readIssue(anchor, 'OI-20260101-FFFF')).proposals).toEqual([]);
+    }
   });
 
   it('warns that manual linking skips the interview', async () => {

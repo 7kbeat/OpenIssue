@@ -665,7 +665,7 @@ OpenIssue 不会自动修复或丢弃无法解析的记录。
 默认端口 `4310` 已被其他程序占用时，换一个端口：`openissue board --port 4311`；或让系统自动选择空闲端口：`openissue board --port 0`，终端会显示实际地址。启动失败不会影响命令行。
 
 **中文标题无法生成变更标识**  
-OpenSpec 1.10 只接受小写字母、数字与连字符。OpenIssue 会回退到需求标识；可用 `--change <id>` 指定自定义标识。
+OpenSpec 1.10 只接受小写字母、数字与连字符。OpenIssue 不会回退到需求标识或序号；`start --json` 的 `suggested_change_id` 为 `null` 时，由 Agent 根据需求语义生成英文标识，再用 `openissue start <id> --change <slug>` 锁定。标识必须以小写字母开头，不能是需求编号、日期、纯数字或数字前缀。
 
 ## 初始化失败与恢复
 

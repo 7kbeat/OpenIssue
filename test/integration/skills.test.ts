@@ -130,6 +130,8 @@ describe('bundled skills', () => {
     expect(grill).toContain('openissue create "<concise title>"');
     expect(grill).toContain('### 0.1 Resolve the requirement');
     expect(grill).toContain('Do not create an OpenSpec proposal before this step.');
+    expect(grill).toContain('NEVER derive the change id from the issue id');
+    expect(grill).toContain('numeric prefix');
     expect(grill).toContain('--from-interview');
     expect(grill).toContain('proposal');
     expect(grill).toContain('specs');

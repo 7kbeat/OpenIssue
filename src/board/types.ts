@@ -165,7 +165,7 @@ export interface StartProposal {
 export interface StartContext {
   issue: Record<string, unknown>;
   focus: string;
-  suggested_change_id: string;
+  suggested_change_id: string | null;
   active_proposals: StartProposal[];
   archived_proposals: StartProposal[];
   missing_proposals: StartProposal[];

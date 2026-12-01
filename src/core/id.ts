@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CJK_PATTERN = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
 
 export function makeIssueId(now = new Date()): string {
   const day = now.toISOString().slice(0, 10).replace(/-/g, '');
@@ -30,8 +31,16 @@ export function isValidChangeId(value: string): boolean {
   return /^[a-z0-9][a-z0-9-]*$/.test(value) && value.length <= 64;
 }
 
-export function suggestChangeId(title: string, issueId: string): string {
+export function isSemanticChangeId(value: string): boolean {
+  if (!isValidChangeId(value)) return false;
+  if (!/^[a-z]/.test(value)) return false;
+  if (/^oi-\d{8}-[a-z0-9]{4}$/.test(value)) return false;
+  if (/^issue-\d/.test(value)) return false;
+  return true;
+}
+
+export function suggestChangeId(title: string): string | null {
+  if (CJK_PATTERN.test(title)) return null;
   const slug = slugifyTitle(title);
-  if (isValidChangeId(slug)) return slug;
-  return issueId.toLowerCase();
+  return isSemanticChangeId(slug) ? slug : null;
 }

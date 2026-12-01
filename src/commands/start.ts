@@ -27,7 +27,7 @@ export function registerStartCommand(program: Command): void {
   program
     .command('start <id>')
     .description('从需求开始产品决策访谈，输出可交给 Agent 的上下文；可标记完成或丢弃草稿')
-    .option('--change <id>', '指定建议的草稿标识')
+    .option('--change <id>', '指定语义化英文草稿标识；不能使用需求编号、日期或序号')
     .option('--complete <change-id>', '将访谈草稿标记为已完成')
     .option('--discard <change-id>', '丢弃未完成的访谈草稿')
     .option('--yes', '确认丢弃，不再询问')
@@ -74,22 +74,17 @@ export function registerStartCommand(program: Command): void {
         skillAvailable,
       });
       const hasActive = context.active_proposals.length > 0;
-      const suggestedIsLinked = handoff.proposals.some(
-        (proposal) => proposal.id === context.suggested_change_id,
-      );
-      if (options.change || (!hasActive && !suggestedIsLinked)) {
-        const changeDir = path.join(
-          workspace.anchorRoot,
-          'openspec',
-          'changes',
-          context.suggested_change_id,
-        );
+      const suggested = context.suggested_change_id;
+      const suggestedIsLinked =
+        suggested !== null && handoff.proposals.some((proposal) => proposal.id === suggested);
+      if (suggested !== null && (options.change || (!hasActive && !suggestedIsLinked))) {
+        const changeDir = path.join(workspace.anchorRoot, 'openspec', 'changes', suggested);
         if (
           existsSync(changeDir) ||
-          (await findArchivedChange(workspace.anchorRoot, context.suggested_change_id))
+          (await findArchivedChange(workspace.anchorRoot, suggested))
         ) {
           throw new OpenIssueError(
-            `提案 ${context.suggested_change_id} 已存在，请用 --change 指定新的草稿标识`,
+            `提案 ${suggested} 已存在，请用 --change 指定新的草稿标识`,
             'CHANGE_NAME_CONFLICT',
           );
         }

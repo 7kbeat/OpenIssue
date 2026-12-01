@@ -6,7 +6,7 @@ license: MIT
 compatibility: Requires openissue CLI, OpenSpec CLI, and an Agent conversation.
 metadata:
   author: openissue
-  version: "1.4"
+  version: "1.5"
 ---
 
 # OpenIssue Grill-Me: User-Centered Product Decision Interview
@@ -82,13 +82,19 @@ Read the returned instruction and proposal state. Resolve the state before askin
 4. **Multiple active proposals** — list them and ask the user which one to take over. Do not choose for the user.
 5. **Archived proposals only** — explain that archived proposals cannot be taken over. Do not modify archived content; let the user decide whether to relink or start a new proposal.
 6. **Missing or unreadable links** — show the invalid state. Do not silently overwrite or create a replacement.
-7. **No active proposal** — create the draft using the suggested or explicitly chosen change id.
+7. **No active proposal** — create the draft using a semantic change id from Section 0.4; if the start context has no suggestion, lock one with `--change` first.
 
 Do not create an empty or second proposal while a choice is still unresolved.
 
 ### 0.3 Create or take over the draft
 
-When a new draft is required, create the OpenSpec change and then link it as an interview draft:
+When a new draft is required, use a semantic change id from Section 0.4. If the start context has no `suggested_change_id`, first choose the slug and lock it:
+
+```bash
+openissue start <id> --change <semantic-change-id> --json
+```
+
+Then create the OpenSpec change and link it as an interview draft:
 
 ```bash
 openspec new change <change-id> --description "<requirement title, description, and current-focus context>" --json
@@ -113,10 +119,13 @@ The requirement must remain open, show the linked proposal, and carry the incomp
 
 ### 0.4 Stable draft identity
 
-- Prefer an ASCII slug generated from the requirement title.
-- If the title cannot produce a valid slug, use the lowercase requirement id.
-- `openissue start <id> --change <slug>` lets the user override the id explicitly.
-- Fail before creating anything when the id is invalid or conflicts with an unrelated proposal.
+- A change id MUST be a concise, semantic English kebab-case phrase that names the change, for example `add-workspace-init` or `fix-billing-retry`.
+- NEVER derive the change id from the issue id, an issue number, a date, a serial number, or a numeric prefix (`OI-20261120-ABCD`, `123`, `01-add-login`, `2026-12-01-add-login`). These are not change names.
+- Use the start context's `suggested_change_id` only when it is present and descriptive.
+- If `suggested_change_id` is `null`, translate the requirement's user-visible outcome into an English slug. If several scopes are plausible, ask the user to confirm the slug before creating anything.
+- Lock the name with `openissue start <id> --change <slug> --json`; the CLI rejects issue ids, dates, pure numbers, and numeric prefixes. Then create the draft with the returned `suggested_change_id`.
+- The interview link (`openissue handoff --from-interview`) also rejects non-semantic draft names. Rename the draft before linking instead of falling back to the issue id or a number.
+- `openissue start <id> --change <slug>` is the explicit override. Fail before creating anything when the id is invalid or conflicts with an unrelated proposal.
 - Once created, keep the draft id stable. Do not rename the directory or references because the interview scope or title wording changes.
 
 ### 0.5 Resume, discard, and handoff
