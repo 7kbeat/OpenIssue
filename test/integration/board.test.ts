@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { loadBoardData } from '../../src/board/data.js';
 import { startBoard } from '../../src/board/server.js';
 import { isRecord } from '../../src/core/guards.js';
 import { readProduct } from '../../src/storage/product.js';
@@ -105,6 +106,27 @@ describe('local board', () => {
     const cli = runCli(['priority', '--json'], { cwd: anchor.root, env: env(anchor) });
     expect(cli.status, cli.stderr).toBe(0);
     expect(cli.stdout).toContain('"effective_tier": "high"');
+  });
+
+  it('finds the interview skill at the workspace root', async () => {
+    const anchor = await createAnchor({ id: 'demo', openspec: true });
+    const workspace = await createTempDir('openissue-board-ws-');
+    cleanup.push(anchor, workspace);
+    await seed(anchor, 'OI-20260101-SKIL', 'high');
+    const installed = runCli(['skills', 'install', '--tool', 'agents'], {
+      cwd: workspace.root,
+      env: env(anchor),
+    });
+    expect(installed.status, installed.stderr).toBe(0);
+
+    const data = await loadBoardData({
+      workspaceRoot: workspace.root,
+      anchorRoot: anchor.root,
+      productDir: path.join(anchor.root, 'openissue'),
+      product: await readProduct(anchor.root),
+    });
+    expect(data.skillAvailable).toBe(true);
+    expect(data.startContexts.get('OI-20260101-SKIL')?.skill_available).toBe(true);
   });
 
   it('exposes interview state and the same start context as the CLI', async () => {

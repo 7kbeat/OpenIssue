@@ -650,7 +650,7 @@ OpenIssue 不会自动修复或丢弃无法解析的记录。
 安装或更新发现目标文件不是 OpenIssue 上次写入的版本。先确认差异；确实要覆盖时使用 `openissue skills install --force` 或 `openissue skills update --force`。
 
 **`尚未安装配套 skills`**  
-先运行 `openissue skills install`，或用 `--tool <目标>` 指定要安装/更新的目录。`openissue start` 需要已安装 `openissue-grill-me`；缺失时会提示安装或更新。
+先运行 `openissue skills install`，或用 `--tool <目标>` 指定要安装/更新的目录。`openissue start` 需要已安装 `openissue-grill-me`；workspace 根目录安装的共享 skills 会被成员仓库及其子目录识别，无需在每个成员仓库重复安装。缺失时会提示安装或更新。
 
 **`handoff 不再直接创建提案`**  
 使用 `openissue start <id>` 进入产品决策访谈。`handoff --change` 已被拒绝；只有重新关联已有提案才使用 `handoff --link`。

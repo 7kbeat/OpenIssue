@@ -11,7 +11,7 @@ import {
   readHandoffState,
 } from '../services/handoff.js';
 import { findIssue, publicIssue } from '../storage/issue.js';
-import { hasCurrentSkill } from '../skills/install.js';
+import { hasCurrentSkillInAnyDir } from '../skills/install.js';
 import { activeWorkspace } from './context.js';
 import type { ActiveWorkspace } from './context.js';
 
@@ -57,12 +57,13 @@ export function registerStartCommand(program: Command): void {
       }
 
       const handoff = await readHandoffState(workspace.anchorRoot, issue);
-      const skillAvailable =
-        (await hasCurrentSkill(process.cwd(), 'openissue-grill-me')) ||
-        (await hasCurrentSkill(workspace.anchorRoot, 'openissue-grill-me'));
+      const skillAvailable = await hasCurrentSkillInAnyDir(
+        [process.cwd(), workspace.workspaceRoot, workspace.anchorRoot],
+        'openissue-grill-me',
+      );
       if (!skillAvailable) {
         throw new OpenIssueError(
-          '当前仓库未安装可用的 openissue-grill-me。请先运行 openissue skills install --tool agents 安装或更新。',
+          '当前 workspace 或锚点仓库未安装可用的 openissue-grill-me。请先运行 openissue skills install --tool agents 安装或更新。',
           'INTERVIEW_SKILL_MISSING',
         );
       }

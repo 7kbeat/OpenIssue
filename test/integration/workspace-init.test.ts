@@ -246,8 +246,25 @@ describe('workspace pointer and root resolution', () => {
     expect(started.status, started.stderr).toBe(0);
     expect(started.stdout).toContain('OI-20260101-AAAA');
 
+    const memberRoot = path.join(workspace.root, 'code');
+    await writeFile(
+      path.join(memberRoot, 'openissue-project.yaml'),
+      YAML.stringify({ products: [{ id: 'demo', anchor: '../spec' }] }),
+      'utf8',
+    );
+    const nested = path.join(memberRoot, 'src', 'nested');
+    await mkdir(nested, { recursive: true });
+    const startedFromMember = runCli(['start', 'OI-20260101-AAAA', '--json'], {
+      cwd: nested,
+      env: cliEnv(workspace),
+    });
+    expect(startedFromMember.status, startedFromMember.stderr).toBe(0);
+    expect(startedFromMember.stdout).toContain('OI-20260101-AAAA');
+
     const board = await runBoardAndStop(workspace.root, cliEnv(workspace));
     expect(board).toContain('看板已启动');
+    const memberBoard = await runBoardAndStop(nested, cliEnv(workspace));
+    expect(memberBoard).toContain('看板已启动');
   });
 
   it('prefers a valid pointer over other anchors and is idempotent on re-init', async () => {

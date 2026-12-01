@@ -24,6 +24,7 @@ export function registerBoardCommand(program: Command): void {
       try {
         board = await startBoard({
           context: {
+            workspaceRoot: workspace.workspaceRoot,
             anchorRoot: workspace.anchorRoot,
             productDir: workspace.productDir,
             product: workspace.product,

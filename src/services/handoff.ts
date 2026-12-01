@@ -174,7 +174,7 @@ function buildStartInstruction(input: {
   if (input.issue.description.trim()) lines.push(`描述：${input.issue.description.trim()}`);
   if (input.focus.trim()) lines.push(`当前重点：${input.focus.trim()}`);
   if (!input.skillAvailable) {
-    lines.push('当前仓库未安装 openissue-grill-me；请先运行 openissue skills install --tool agents。');
+    lines.push('当前 workspace 或锚点仓库未安装 openissue-grill-me；请先运行 openissue skills install --tool agents。');
   }
   if (input.selectionRequired) {
     const ids = input.active.map((proposal) => proposal.id).join('、');

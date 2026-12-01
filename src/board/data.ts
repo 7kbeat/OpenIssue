@@ -3,7 +3,7 @@ import type { EvaluatedIssue, PriorityEvaluation } from '../domain/priority.js';
 import { evaluatePriority } from '../domain/priority.js';
 import type { HandoffState, StartContext } from '../services/handoff.js';
 import { buildStartContext, emptyHandoffState, readHandoffState } from '../services/handoff.js';
-import { hasCurrentSkill } from '../skills/install.js';
+import { hasCurrentSkillInAnyDir } from '../skills/install.js';
 import { readProjectFacts } from '../storage/facts.js';
 import { loadIssues } from '../storage/issue.js';
 import { readProduct } from '../storage/product.js';
@@ -12,6 +12,7 @@ export interface BoardContext {
   anchorRoot: string;
   productDir: string;
   product: ProductManifest;
+  workspaceRoot?: string;
   memberRoot?: string;
 }
 
@@ -43,7 +44,10 @@ export async function loadBoardData(context: BoardContext): Promise<BoardData> {
       // A malformed link must not hide the rest of the board.
     }
   }
-  const skillAvailable = await hasCurrentSkill(context.anchorRoot, 'openissue-grill-me');
+  const skillAvailable = await hasCurrentSkillInAnyDir(
+    [context.workspaceRoot, context.memberRoot, context.anchorRoot],
+    'openissue-grill-me',
+  );
   const startContexts = new Map<string, StartContext>();
   for (const issue of collection.issues) {
     if (issue.status !== 'open') continue;

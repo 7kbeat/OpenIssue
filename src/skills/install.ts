@@ -202,6 +202,21 @@ export async function hasCurrentSkill(projectDir: string, name: string): Promise
   return false;
 }
 
+export async function hasCurrentSkillInAnyDir(
+  projectDirs: ReadonlyArray<string | undefined>,
+  name: string,
+): Promise<boolean> {
+  const seen = new Set<string>();
+  for (const projectDir of projectDirs) {
+    if (!projectDir) continue;
+    const resolved = path.resolve(projectDir);
+    if (seen.has(resolved)) continue;
+    seen.add(resolved);
+    if (await hasCurrentSkill(resolved, name)) return true;
+  }
+  return false;
+}
+
 export async function detectInstalledSkillTools(projectDir: string): Promise<SkillTool[]> {
   const tools: SkillTool[] = [];
   for (const tool of canonicalSkillTools()) {

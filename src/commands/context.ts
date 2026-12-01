@@ -1,9 +1,14 @@
 import path from 'node:path';
 import { OpenIssueError } from '../core/errors.js';
 import type { ProductManifest } from '../core/types.js';
-import { resolveWorkspace, type WorkspaceContext } from '../storage/workspace.js';
+import {
+  findWorkspacePointerRoot,
+  resolveWorkspace,
+  type WorkspaceContext,
+} from '../storage/workspace.js';
 
 export interface ActiveWorkspace {
+  workspaceRoot: string;
   anchorRoot: string;
   productDir: string;
   product: ProductManifest;
@@ -16,12 +21,17 @@ export async function activeWorkspace(
   options: { productId?: string; anchorPath?: string } = {},
 ): Promise<ActiveWorkspace> {
   const context = await resolveWorkspace(cwd, options);
-  return requireWorkspace(context);
+  const workspaceRoot = (await findWorkspacePointerRoot(cwd)) ?? context.root;
+  return requireWorkspace(context, workspaceRoot);
 }
 
-export function requireWorkspace(context: WorkspaceContext): ActiveWorkspace {
+export function requireWorkspace(
+  context: WorkspaceContext,
+  workspaceRoot = context.root,
+): ActiveWorkspace {
   if (context.kind === 'anchor' || context.kind === 'member') {
     return {
+      workspaceRoot,
       anchorRoot: context.anchorRoot,
       productDir: path.join(context.anchorRoot, 'openissue'),
       product: context.product,
