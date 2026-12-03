@@ -14,6 +14,7 @@ const cleanup: TempDir[] = [];
 const skillNames = [
   'openissue-achieve',
   'openissue-apply',
+  'openissue-architecture-review',
   'openissue-capture',
   'openissue-grill-me',
   'openissue-handoff',
@@ -75,6 +76,17 @@ describe('bundled skills', () => {
     expect(output.tools.some((tool) => tool.id === 'agents' && tool.directory === '.agents')).toBe(true);
     expect(output.tools.some((tool) => tool.id === 'codex' && tool.aliasOf === 'agents')).toBe(true);
 
+    const architecture = await readFile(
+      path.resolve('skills', 'openissue-architecture-review', 'SKILL.md'),
+      'utf8',
+    );
+    expect(architecture).toContain('OpenIssue Architecture Review');
+    expect(architecture).toContain('openissue list --status all --json');
+    expect(architecture).toContain('openissue create');
+    expect(architecture).toContain('openissue show <id> --json');
+    expect(architecture).toContain('deep-module vocabulary');
+    expect(architecture).toContain('Do NOT edit application code');
+    expect(architecture).toContain('Do NOT create, modify, or archive an OpenSpec proposal');
     const capture = await readFile(path.resolve('skills', 'openissue-capture', 'SKILL.md'), 'utf8');
     expect(capture).toContain('Stage 1 of 4');
     expect(capture).toContain('openissue create');

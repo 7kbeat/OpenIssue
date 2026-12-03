@@ -77,14 +77,17 @@ pnpm e2e:product
 
 ## 配套 Agent skills
 
-OpenIssue 随包提供六份 Agent workflow skills：
+OpenIssue 随包提供七份 Agent workflow skills：
 
+- `openissue-architecture-review`：巡检代码库的架构摩擦与深化机会，把证据充分的候选写成 OpenIssue 需求；只产出候选，不实现、不评估优先级、不建提案；
 - `openissue-capture`：把想法或 bug 捕获为需求，只记录不实现；
 - `openissue-triage`：按项目事实、依赖与手动覆盖审阅优先级；
 - `openissue-grill-me`：从成熟需求开始产品决策访谈，自动创建提案草稿并增量写入 proposal/specs/design；用户明确结束访谈后才生成 TDD tasks；
 - `openissue-apply`：用户明确要求实现后，读取需求关联提案与 TDD tasks，按 RED/GREEN/REFACTOR/INTEGRATE 实现并验证；不自动归档或关闭需求；
 - `openissue-achieve`：实现完成且用户明确要求归档时，校验需求、访谈、tasks 与 OpenSpec 严格校验，执行带 spec sync 的归档；不自动确认完成或关闭需求；
 - `openissue-handoff`：重新关联已有提案，并在全部关联提案归档后由用户确认完成。
+
+`openissue-architecture-review` 是捕获前的可选发现入口：候选仍作为需求写入锚点仓库的 `openissue/issues/`，优先级与是否进入访谈由 `openissue-triage` 和用户决定。
 
 初始化不是随包 skill。首次接入请按本文“快速开始”运行 `openissue init`；初始化完成时才会安装上述 skills，避免“必须先安装 onboard 才能初始化”的循环。
 
